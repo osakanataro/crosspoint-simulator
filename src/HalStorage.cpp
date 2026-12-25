@@ -176,6 +176,17 @@ size_t HalFile::size() {
 }
 size_t HalFile::fileSize() { return size(); }
 uint64_t HalFile::fileSize64() { return size(); }
+// The host's inode stands in for the cluster: equal for two handles of one
+// entry, 0 for an empty file as on the card.
+uint32_t HalFile::firstCluster() const {
+  if (!impl || impl->path.empty())
+    return 0;
+  struct stat info{};
+  if (stat(impl->path.c_str(), &info) != 0 ||
+      (S_ISREG(info.st_mode) && info.st_size == 0))
+    return 0;
+  return static_cast<uint32_t>(info.st_ino);
+}
 uint32_t HalFile::modificationTime() {
   if (!impl || impl->path.empty())
     return 0;
